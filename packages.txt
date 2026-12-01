@@ -1,3 +1,5 @@
+fontconfig
 fonts-dejavu-core
 fonts-liberation
 libreoffice-impress
+libreoffice-writer
