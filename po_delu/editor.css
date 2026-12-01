@@ -574,6 +574,17 @@ mark { color: inherit; background: var(--highlight); border-radius: 3px; box-dec
 .actions a, #showcase-preview a { color: var(--accent); text-underline-offset: 3px; font-size: 14px; }
 .result-details .actions { margin-top: 8px; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
+.trace-json {
+  max-height: clamp(280px, 58vh, 580px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin: 12px 0 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--canvas);
+  line-height: 1.55;
+}
 .ballot { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; overflow-wrap: anywhere; }
 .ballot dl { margin: 5px 0; }
 .ballot dt { color: var(--muted); font-size: 13px; margin-top: 5px; }

@@ -43,3 +43,16 @@ python3.11 -m venv .venv
 ```
 
 Откройте [редактор через Streamlit](http://127.0.0.1:8501/).
+
+## Проверка с помощью моделей
+
+Добавьте адрес согласованного OpenAI-совместимого API, ключ и точный идентификатор модели в **Settings → Secrets** в Streamlit. Для одной модели с поддержкой вызова инструментов используйте режим `baseline`. Ниже шаблон для OpenRouter. [Документация Streamlit о секретах](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/secrets-management)
+
+```toml
+LLM_BASE_URL = "https://openrouter.ai/api/v1"
+LLM_API_KEY = "ключ из вашего аккаунта"
+LLM_MODEL = "идентификатор модели у провайдера"
+EDITOR_DETECTOR = "baseline"
+```
+
+Сохраните секреты и откройте редактор после перезапуска. Выберите **С помощью моделей** и подтвердите передачу этого черновика настроенному провайдеру. Для режимов `semantic` и `union` добавьте независимых судей в `EDITOR_JUDGES_JSON`.

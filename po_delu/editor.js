@@ -6,7 +6,7 @@ const draftReview = $("#draft-review"), reviewActions = $("#review-actions");
 const reviewNav = $("#review-nav"), reviewPosition = $("#review-position");
 const documentView = $("#document-view"), documentSurface = $("#document-surface");
 const documentPages = $("#document-pages"), previewStatus = $("#document-preview-status");
-const cloudBrowser = document.body.dataset.cloudEditor === "true" ? cloudBrowserKey() : "";
+const cloudBrowser = document.body.dataset.cloudEditor === "form" ? cloudBrowserKey() : "";
 const draftExamples = [
   {
     format:"txt",
@@ -87,9 +87,15 @@ function cloudBrowserKey() {
 }
 async function send(url, options = {}) {
   if (cloudBrowser) {
-    const headers = new Headers(options.headers);
-    headers.set("X-Po-Delu-Browser", cloudBrowser);
-    options = {...options, headers};
+    const request = new Request(new URL(editorUrl(url), document.baseURI), options);
+    const envelope = new FormData();
+    envelope.set("browser", cloudBrowser);
+    envelope.set("method", request.method);
+    if (request.body) {
+      envelope.set("content_type", request.headers.get("Content-Type") || "");
+      envelope.set("payload", new Blob([await request.arrayBuffer()]), "request");
+    }
+    options = {method:"POST", body:envelope};
   }
   const response = await fetch(editorUrl(url), options);
   if (!response.ok) {
@@ -801,7 +807,11 @@ function showDetails(job) {
   files.append(el("summary", "Исходный файл и отчёты"), downloads, reports(job));
   result.append(files);
   const trace = el("details", "", "result-details");
-  trace.append(el("summary","Ход проверки"), el("pre", JSON.stringify({consensus:job.consensus,stages:job.stages,trace:job.trace},null,2)));
+  const traceJson = el("pre", JSON.stringify({consensus:job.consensus,stages:job.stages,trace:job.trace},null,2), "trace-json");
+  traceJson.tabIndex = 0;
+  traceJson.setAttribute("role", "region");
+  traceJson.setAttribute("aria-label", "Ход проверки в JSON");
+  trace.append(el("summary", "Ход проверки"), traceJson);
   result.append(trace);
 }
 function show(job, findings = []) {

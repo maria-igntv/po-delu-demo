@@ -24,11 +24,11 @@ EDITOR_ROOT = "/editor"
 EDITOR_ROUTES = (
     EDITOR_ROOT + r"/(?:editor\.(?:css|js)|"
     r"(?:examples|review|rewrite|preferences|export|document-preview|preview|personal-check|report)"
-    r"(?:/[^?]*)?)?"
+    r"(?:/[A-Za-z0-9_.-]+)*)?"
 )
 MOUNTED = "po_delu_editor_mounted"
 VERSION = sha256(Path(__file__).read_bytes()).hexdigest()
-BROWSER_HEADER = "X-Po-Delu-Browser"
+EDITOR_ASSETS = {"/", "/editor.css", "/editor.js"}
 
 
 class EditorHandler(RequestHandler):
@@ -56,15 +56,26 @@ class EditorHandler(RequestHandler):
             self.finish({"detail": "Лимит файла 10 МБ."})
             return
 
+        path = self.request.path.removeprefix(EDITOR_ROOT)
+        headers = {}
+        cookies = {}
+        request_body = b""
+        if path not in EDITOR_ASSETS:
+            if method != "POST":
+                raise HTTPError(405)
+            # The Cloud proxy can drop app cookies and custom request headers.
+            browser = self.get_body_argument("browser", "")
+            method = self.get_body_argument("method", "")
+            if not re.fullmatch(r"[A-Za-z0-9_-]{43}", browser) or method not in {"GET", "POST", "DELETE"}:
+                raise HTTPError(400)
+            cookies[COOKIE] = browser
+            if payload := self.request.files.get("payload"):
+                request_body = payload[0].body
+                headers["Content-Type"] = self.get_body_argument("content_type", "")
+
         secure = self.request.protocol == "https" or self.request.headers.get(
             "X-Forwarded-Proto", ""
         ).split(",")[0].strip() == "https"
-        headers = {}
-        if content_type := self.request.headers.get("Content-Type"):
-            headers["Content-Type"] = content_type
-        # The Community Cloud proxy does not reliably preserve app cookies.
-        browser = self.request.headers.get(BROWSER_HEADER, "")
-        cookies = {COOKIE: browser} if re.fullmatch(r"[A-Za-z0-9_-]{43}", browser) else {}
         async with httpx.AsyncClient(
             base_url="https://editor.internal" if secure else "http://editor.internal",
             transport=httpx.ASGITransport(app=app, raise_app_exceptions=False),
@@ -72,14 +83,14 @@ class EditorHandler(RequestHandler):
         ) as client:
             response = await client.request(
                 "GET" if method == "HEAD" else method,
-                self.request.uri.removeprefix(EDITOR_ROOT),
-                content=self.request.body,
+                path,
+                content=request_body,
                 headers=headers,
             )
         editor_home = self.request.path == EDITOR_ROOT + "/" and response.is_success
         body = response.content
         if editor_home:
-            body = body.replace(b"<body ", b'<body data-cloud-editor="true" ', 1)
+            body = body.replace(b"<body ", b'<body data-cloud-editor="form" ', 1)
         self.set_status(response.status_code)
         for name, value in response.headers.multi_items():
             if name in {"connection", "content-encoding", "content-length", "transfer-encoding"}:
