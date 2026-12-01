@@ -138,7 +138,7 @@ def mount_editor():
     done.result(timeout=10)
 
 
-st.set_page_config(page_title="По делу", layout="wide")
+st.set_page_config(page_title="neuroslopper", layout="wide")
 mount_editor()
 st.markdown("[Открыть редактор](./editor/)")
 st.html(

@@ -182,7 +182,7 @@ def export(name,data,blocks,patches,mode="native",strict=False,*,spans=None):
             for b in selected:
                 page=doc[b["page"]]
                 ann=page.add_rect_annot(pdf.Rect(b["box"]))
-                ann.set_info(title="По делу",content=patches[b["id"]]); ann.update()
+                ann.set_info(title="neuroslopper",content=patches[b["id"]]); ann.update()
             return "review.pdf",doc.tobytes()
     out=io.BytesIO()
     with ZipFile(io.BytesIO(data)) as src, ZipFile(out,"w") as dst:

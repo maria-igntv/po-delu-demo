@@ -25,7 +25,7 @@ from policy import literal_terms
 from provider import digest
 from workspace import document_detector, model_review_unavailable, propose
 
-app = FastAPI(title="По делу")
+app = FastAPI(title="neuroslopper")
 ROOT = Path(__file__).parent
 SHOWCASE = {
     "etiketki.md": "Передайте вечерней смене состояние заказа № 417 и порядок контрольного прогона на линии Р-4.",
