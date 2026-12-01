@@ -323,6 +323,7 @@ function documentRequest() {
   };
 }
 function syncDocumentView() {
+  $("#showcase-text").hidden = mode !== "showcase" || Boolean(active) || !openedExample?.text;
   const source = documentRequest();
   if (source?.key !== originalPreview?.key) {
     originalPreview = source;
@@ -576,8 +577,8 @@ function renderDraft(job) {
   const word = applied ? {one:"правка",few:"правки",many:"правок",other:"правок"} :
     {one:"замечание",few:"замечания",many:"замечаний",other:"замечаний"};
   $("#review-count").textContent = quantity + " " + word[new Intl.PluralRules("ru").select(quantity)];
-  const rawLines = mode === "text" && [".txt",".md"].includes(job.ext)
-    ? fields.text.value.split(/\r\n|\n|\r/) : null;
+  const sourceText = mode === "text" ? fields.text.value : mode === "showcase" ? openedExample?.text : null;
+  const rawLines = [".txt",".md"].includes(job.ext) ? sourceText?.split(/\r\n|\n|\r/) : null;
   let previousLine = -1;
   for (const block of job.blocks) {
     const line = el("div", "", "document-block");
@@ -861,7 +862,10 @@ async function openExample(option) {
     if (seq !== exampleRequest) return;
     openedExample = example;
     fields.context.value = example.brief;
-    $("#showcase-download").href = editorUrl(url + "/download");
+    $("#showcase-text").textContent = example.text ?? "";
+    const original = $("#showcase-download");
+    original.href = editorUrl(url + "/download");
+    original.download = example.name;
     $("#showcase-preview").hidden = false;
     $("#showcase-status").textContent = "";
     syncDocumentView();

@@ -31,6 +31,9 @@ SHOWCASE = {
     "etiketki.md": "Передайте вечерней смене состояние заказа № 417 и порядок контрольного прогона на линии Р-4.",
     "fonoteka.html": "Объясните звукорежиссёру, как передать остаток записи, если загрузка прервалась, и когда можно закрыть карточку сеанса.",
     "korobka.pptx": "Покажите мастеру упаковки результаты первой пробы вкладыша и сформулируйте задание для второй пробы.",
+    "marshrut.pdf": "Помогите посетителю найти временный вход и узнать, где получить пропуск. Сохраните дату, адрес и часы работы.",
+    "arenda.docx": "Уточните порядок приёмки оборудования. Сохраните сроки, суммы, участников и условие возврата.",
+    "perenos.txt": "Сообщите участникам, куда перенесли занятие и во сколько оно начнётся. Сохраните имя серии встреч.",
 }
 COOKIE = "po_delu_browser"
 gate = asyncio.Semaphore(2)
@@ -181,12 +184,13 @@ def showcase_bytes(filename):
 async def showcase_preview(filename: str):
     data = showcase_bytes(filename)
     revision = digest(data)
-    _, blocks = await asyncio.to_thread(load, filename, data)
+    ext, blocks = await asyncio.to_thread(load, filename, data)
     return {
         "name": filename,
         "brief": SHOWCASE[filename],
         "revision": revision,
-        "slides": len(Presentation(BytesIO(data)).slides) if filename.endswith(".pptx") else 0,
+        "slides": len(Presentation(BytesIO(data)).slides) if ext == ".pptx" else 0,
+        "text": data.decode("utf-8-sig") if ext in {".md", ".txt"} else None,
         "blocks": [
             {k: b[k] for k in ("id", "label", "text")} for b in blocks if b.get("editorial", True)
         ],
