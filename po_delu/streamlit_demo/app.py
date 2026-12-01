@@ -73,6 +73,8 @@ class EditorHandler(RequestHandler):
         for name, value in response.headers.multi_items():
             if name in {"connection", "content-encoding", "content-length", "transfer-encoding"}:
                 continue
+            if name == "content-security-policy" and self.request.path == "/":
+                value = value.replace("frame-ancestors 'none'", "frame-ancestors 'self'")
             if name == "set-cookie":
                 self.add_header(name, value)
             else:
@@ -110,5 +112,5 @@ def mount_editor():
 
 st.set_page_config(page_title="По делу", layout="wide")
 mount_editor()
-st.markdown("[Открыть редактор](/)")
+st.markdown("[Открыть редактор](./)")
 st.html("<script>window.location.reload();</script>", unsafe_allow_javascript=True)

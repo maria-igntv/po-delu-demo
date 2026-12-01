@@ -70,8 +70,11 @@ function button(label, action, cls = "") {
   };
   return node;
 }
+function editorUrl(path) {
+  return "." + path;
+}
 async function send(url, options = {}) {
-  const response = await fetch(url, options);
+  const response = await fetch(editorUrl(url), options);
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
     throw Error(typeof body.detail === "string" ? body.detail : "Запрос не удалось выполнить.");
@@ -240,7 +243,7 @@ function reports(job) {
   if ([".pdf", ".pptx"].includes(job.ext)) kinds.push(["pdf","Замечания на страницах PDF"]);
   for (const [kind, title] of kinds) {
     const a = el("a", title);
-    a.href = "/report/" + job.token + "/" + kind;
+    a.href = editorUrl("/report/" + job.token + "/" + kind);
     a.download = "findings." + kind;
     bar.append(a);
   }
@@ -337,7 +340,7 @@ async function displayDocument(version) {
         documentView.setAttribute("aria-busy", "false");
         previewStatus.textContent = "";
       };
-      frame.src = base + "/html";
+      frame.src = editorUrl(base + "/html");
       documentSurface.append(frame);
     } else {
       documentPage = Math.min(documentPage, info.pages - 1);
@@ -359,7 +362,7 @@ async function displayDocument(version) {
         documentView.setAttribute("aria-busy", "false");
         previewStatus.textContent = "Страница недоступна. Откройте документ ещё раз.";
       };
-      image.src = base + "/pages/" + documentPage;
+      image.src = editorUrl(base + "/pages/" + documentPage);
       documentSurface.append(image);
     }
   } catch (error) {
@@ -803,7 +806,7 @@ async function openExample(option) {
     if (seq !== exampleRequest) return;
     openedExample = example;
     fields.context.value = example.brief;
-    $("#showcase-download").href = url + "/download";
+    $("#showcase-download").href = editorUrl(url + "/download");
     $("#showcase-preview").hidden = false;
     $("#showcase-status").textContent = "";
     syncDocumentView();
