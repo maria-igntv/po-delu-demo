@@ -3,6 +3,7 @@
 from concurrent.futures import Future
 import os
 from pathlib import Path
+import re
 import sys
 from urllib.parse import urlsplit
 
@@ -25,6 +26,7 @@ EDITOR_ROUTES = (
     r"(?:/[^?]*)?)?"
 )
 MOUNTED = "po_delu_editor_mounted"
+BROWSER_HEADER = "X-Po-Delu-Browser"
 
 
 class EditorHandler(RequestHandler):
@@ -58,7 +60,9 @@ class EditorHandler(RequestHandler):
         headers = {}
         if content_type := self.request.headers.get("Content-Type"):
             headers["Content-Type"] = content_type
-        cookies = {COOKIE: value} if (value := self.get_cookie(COOKIE)) else {}
+        # The Community Cloud proxy does not reliably preserve app cookies.
+        browser = self.request.headers.get(BROWSER_HEADER, "")
+        cookies = {COOKIE: browser} if re.fullmatch(r"[A-Za-z0-9_-]{43}", browser) else {}
         async with httpx.AsyncClient(
             base_url="https://editor.internal" if secure else "http://editor.internal",
             transport=httpx.ASGITransport(app=app, raise_app_exceptions=False),
@@ -70,17 +74,21 @@ class EditorHandler(RequestHandler):
                 content=self.request.body,
                 headers=headers,
             )
+        editor_home = self.request.path == EDITOR_ROOT + "/" and response.is_success
+        body = response.content
+        if editor_home:
+            body = body.replace(b"<body ", b'<body data-cloud-editor="true" ', 1)
         self.set_status(response.status_code)
         for name, value in response.headers.multi_items():
             if name in {"connection", "content-encoding", "content-length", "transfer-encoding"}:
                 continue
-            if name == "content-security-policy" and self.request.path == EDITOR_ROOT + "/":
+            if name == "content-security-policy" and editor_home:
                 value = value.replace("frame-ancestors 'none'", "frame-ancestors 'self'")
-            if name == "set-cookie":
-                self.add_header(name, value)
-            else:
+                value = value.replace("img-src 'self' blob:", "img-src 'self' blob: data:")
+                value += "; style-src 'self' 'unsafe-inline'; font-src 'self' data:"
+            if name != "set-cookie":
                 self.set_header(name, value)
-        self.finish(response.content)
+        self.finish(body)
 
     get = head = post = delete = forward
 

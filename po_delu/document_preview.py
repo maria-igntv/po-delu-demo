@@ -13,10 +13,11 @@ from formats import LIMIT, office, render
 OFFICE_TYPES = {".docx", ".pptx"}
 HTML_TYPES = {".htm", ".html"}
 SUPPORTED_TYPES = OFFICE_TYPES | HTML_TYPES | {".pdf"}
-HTML_POLICY = (
-    "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:; "
-    "font-src data:; form-action 'none'; base-uri 'none'; frame-ancestors 'self'"
+HTML_CONTENT_POLICY = (
+    "default-src 'none'; style-src 'unsafe-inline'; img-src data:; "
+    "font-src data:; form-action 'none'; base-uri 'none'"
 )
+HTML_POLICY = "sandbox; " + HTML_CONTENT_POLICY + "; frame-ancestors 'self'"
 ACTIVE_ELEMENTS = {
     "applet", "base", "embed", "frame", "frameset", "iframe", "link", "math",
     "meta", "object", "script", "svg", "template",
@@ -78,6 +79,14 @@ def passive_html(data):
                 del item.attrib[attr]
         if tag in {"button", "input", "select", "textarea"}:
             item.set("disabled", "disabled")
+    head = document.find("head")
+    if head is None:
+        head = html.Element("head")
+        document.insert(0, head)
+    head.insert(0, html.Element("meta", {
+        "http-equiv": "Content-Security-Policy",
+        "content": HTML_CONTENT_POLICY,
+    }))
     return html.tostring(document, encoding="utf-8", doctype="<!doctype html>")
 
 

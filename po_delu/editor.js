@@ -6,6 +6,7 @@ const draftReview = $("#draft-review"), reviewActions = $("#review-actions");
 const reviewNav = $("#review-nav"), reviewPosition = $("#review-position");
 const documentView = $("#document-view"), documentSurface = $("#document-surface");
 const documentPages = $("#document-pages"), previewStatus = $("#document-preview-status");
+const cloudBrowser = document.body.dataset.cloudEditor === "true" ? cloudBrowserKey() : "";
 const draftExamples = [
   {
     format:"txt",
@@ -73,7 +74,23 @@ function button(label, action, cls = "") {
 function editorUrl(path) {
   return "." + path;
 }
+function cloudBrowserKey() {
+  const name = "po-delu-browser";
+  try {
+    const saved = localStorage.getItem(name);
+    if (saved && /^[A-Za-z0-9_-]{43}$/.test(saved)) return saved;
+  } catch { /* Private browsing can disable storage. */ }
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  const key = btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  try { localStorage.setItem(name, key); } catch { /* Keep it for this page. */ }
+  return key;
+}
 async function send(url, options = {}) {
+  if (cloudBrowser) {
+    const headers = new Headers(options.headers);
+    headers.set("X-Po-Delu-Browser", cloudBrowser);
+    options = {...options, headers};
+  }
   const response = await fetch(editorUrl(url), options);
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
@@ -90,6 +107,20 @@ function download(blob, name) {
   a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+if (cloudBrowser) {
+  document.addEventListener("click", async event => {
+    const link = event.target.closest("a[download]");
+    const href = link?.getAttribute("href");
+    if (!href?.startsWith("./")) return;
+    event.preventDefault();
+    try {
+      const response = await send(href.slice(1));
+      download(await response.blob(), link.download);
+    } catch (error) {
+      statusBox.textContent = error.message;
+    }
+  });
 }
 function reset() {
   revision++;
@@ -340,7 +371,12 @@ async function displayDocument(version) {
         documentView.setAttribute("aria-busy", "false");
         previewStatus.textContent = "";
       };
-      frame.src = editorUrl(base + "/html");
+      if (cloudBrowser) {
+        frame.srcdoc = await (await send(base + "/html")).text();
+        if (!current()) return;
+      } else {
+        frame.src = editorUrl(base + "/html");
+      }
       documentSurface.append(frame);
     } else {
       documentPage = Math.min(documentPage, info.pages - 1);
@@ -362,7 +398,16 @@ async function displayDocument(version) {
         documentView.setAttribute("aria-busy", "false");
         previewStatus.textContent = "Страница недоступна. Откройте документ ещё раз.";
       };
-      image.src = editorUrl(base + "/pages/" + documentPage);
+      const path = base + "/pages/" + documentPage;
+      if (cloudBrowser) {
+        const data = await (await send(path)).blob();
+        if (!current()) return;
+        const url = URL.createObjectURL(data);
+        image.src = url;
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+      } else {
+        image.src = editorUrl(path);
+      }
       documentSurface.append(image);
     }
   } catch (error) {
