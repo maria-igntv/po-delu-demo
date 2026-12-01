@@ -1,6 +1,7 @@
 """Serve the original editor on the Streamlit Community Cloud HTTP server."""
 
 from concurrent.futures import Future
+from hashlib import sha256
 import os
 from pathlib import Path
 import re
@@ -26,6 +27,7 @@ EDITOR_ROUTES = (
     r"(?:/[^?]*)?)?"
 )
 MOUNTED = "po_delu_editor_mounted"
+VERSION = sha256(Path(__file__).read_bytes()).hexdigest()
 BROWSER_HEADER = "X-Po-Delu-Browser"
 
 
@@ -104,11 +106,17 @@ def mount_editor():
 
     def mount():
         try:
-            if not application.settings.get(MOUNTED):
-                # Register before Streamlit's catch-all page handler and leave its health
-                # and authentication routes in place.
+            previous = application.settings.get(MOUNTED)
+            if not isinstance(previous, tuple) or previous[0] != VERSION:
+                # Replace our earlier route on a source update without disturbing the
+                # catch-all handler that serves Streamlit's own endpoints.
+                rules = application.default_router.rules
+                if isinstance(previous, tuple):
+                    rules.remove(previous[1])
                 application.add_handlers(r".*", [(EDITOR_ROUTES, EditorHandler)])
-                application.settings[MOUNTED] = True
+                editor_rule = rules.pop(-2)
+                rules.insert(0, editor_rule)
+                application.settings[MOUNTED] = (VERSION, editor_rule)
             done.set_result(None)
         except Exception as error:
             done.set_exception(error)
