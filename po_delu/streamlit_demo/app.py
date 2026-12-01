@@ -110,8 +110,11 @@ def mount_editor():
     runtime = get_instance()
     context = get_script_run_ctx()
     client = runtime.get_client(context.session_id) if context else None
+    # Streamlit's script health check runs outside the browser session manager.
+    if client is None:
+        return False
     if not isinstance(client, RequestHandler):
-        raise RuntimeError("Нужен HTTP-сервер Streamlit 1.53.1.")
+        raise RuntimeError("Редактору нужен сервер Tornado в Streamlit 1.53.1.")
     application = client.application
     done = Future()
 
@@ -136,12 +139,13 @@ def mount_editor():
     # the runtime event loop. Add the routes on that loop before the browser reloads.
     runtime._get_async_objs().eventloop.call_soon_threadsafe(mount)
     done.result(timeout=10)
+    return True
 
 
 st.set_page_config(page_title="neuroslopper", layout="wide")
-mount_editor()
-st.markdown("[Открыть редактор](./editor/)")
-st.html(
-    "<script>window.location.replace(new URL('./editor/', window.location.href));</script>",
-    unsafe_allow_javascript=True,
-)
+if mount_editor():
+    st.markdown("[Открыть редактор](./editor/)")
+    st.html(
+        "<script>window.location.replace(new URL('./editor/', window.location.href));</script>",
+        unsafe_allow_javascript=True,
+    )
