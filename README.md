@@ -26,7 +26,7 @@ docker run --rm -p 127.0.0.1:8000:8000 -e PO_DELU_REQUIRE_MODEL_CONSENT=1 po-del
 
 ## Размещение на Streamlit Community Cloud
 
-Streamlit запускает исходный веб-редактор из этого репозитория. При первом открытии страницы на сервере подключается `web:app`, затем браузер перезагружает страницу в тот же интерфейс, что при запуске на порту 8000. Точка входа рассчитана на Streamlit 1.53.1.
+Streamlit запускает исходный веб-редактор из этого репозитория. При первом открытии страницы на сервере подключается `web:app`, затем браузер открывает `editor/` с тем же интерфейсом, что при запуске на порту 8000. Точка входа рассчитана на Streamlit 1.53.1.
 
 1. Войдите в Streamlit через GitHub под аккаунтом `maria-igntv`. [Streamlit Community Cloud](https://share.streamlit.io/)
 2. Укажите репозиторий `maria-igntv/po-delu-demo`, ветку `main` и путь `po_delu/streamlit_demo/app.py`.

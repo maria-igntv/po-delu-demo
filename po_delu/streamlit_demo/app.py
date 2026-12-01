@@ -18,8 +18,9 @@ from formats import LIMIT
 from web import COOKIE, app
 
 
+EDITOR_ROOT = "/editor"
 EDITOR_ROUTES = (
-    r"/(?:editor\.(?:css|js)|"
+    EDITOR_ROOT + r"/(?:editor\.(?:css|js)|"
     r"(?:examples|review|rewrite|preferences|export|document-preview|preview|personal-check|report)"
     r"(?:/[^?]*)?)?"
 )
@@ -65,7 +66,7 @@ class EditorHandler(RequestHandler):
         ) as client:
             response = await client.request(
                 "GET" if method == "HEAD" else method,
-                self.request.uri,
+                self.request.uri.removeprefix(EDITOR_ROOT),
                 content=self.request.body,
                 headers=headers,
             )
@@ -73,7 +74,7 @@ class EditorHandler(RequestHandler):
         for name, value in response.headers.multi_items():
             if name in {"connection", "content-encoding", "content-length", "transfer-encoding"}:
                 continue
-            if name == "content-security-policy" and self.request.path == "/":
+            if name == "content-security-policy" and self.request.path == EDITOR_ROOT + "/":
                 value = value.replace("frame-ancestors 'none'", "frame-ancestors 'self'")
             if name == "set-cookie":
                 self.add_header(name, value)
@@ -112,5 +113,8 @@ def mount_editor():
 
 st.set_page_config(page_title="По делу", layout="wide")
 mount_editor()
-st.markdown("[Открыть редактор](./)")
-st.html("<script>window.location.reload();</script>", unsafe_allow_javascript=True)
+st.markdown("[Открыть редактор](./editor/)")
+st.html(
+    "<script>window.location.replace(new URL('./editor/', window.location.href));</script>",
+    unsafe_allow_javascript=True,
+)
