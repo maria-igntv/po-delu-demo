@@ -14,7 +14,8 @@ from streamlit.runtime import get_instance
 from streamlit.runtime.scriptrunner import get_script_run_ctx
 from tornado.web import HTTPError, RequestHandler
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+EDITOR_DIR = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(EDITOR_DIR))
 os.environ["PO_DELU_REQUIRE_MODEL_CONSENT"] = "1"
 from formats import LIMIT
 from web import COOKIE, app
@@ -27,7 +28,15 @@ EDITOR_ROUTES = (
     r"(?:/[A-Za-z0-9_.-]+)*)?"
 )
 MOUNTED = "po_delu_editor_mounted"
-VERSION = sha256(Path(__file__).read_bytes()).hexdigest()
+def editor_version():
+    digest = sha256(Path(__file__).read_bytes())
+    for source in sorted(EDITOR_DIR.glob("*.py")):
+        digest.update(source.name.encode())
+        digest.update(sha256(source.read_bytes()).digest())
+    return digest.hexdigest()
+
+
+VERSION = editor_version()
 EDITOR_ASSETS = {"/", "/editor.css", "/editor.js"}
 
 
