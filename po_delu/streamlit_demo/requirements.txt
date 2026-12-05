@@ -1,4 +1,4 @@
+# The editor requirements already pin httpx for the Cloud bridge.
 -r ../requirements.txt
-httpx==0.28.1
 streamlit==1.53.1
 tornado==6.6.1

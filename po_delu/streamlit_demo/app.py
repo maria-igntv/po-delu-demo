@@ -28,6 +28,8 @@ EDITOR_ROUTES = (
     r"(?:/[A-Za-z0-9_.-]+)*)?"
 )
 MOUNTED = "po_delu_editor_mounted"
+
+
 def editor_version():
     digest = sha256(Path(__file__).read_bytes())
     for source in sorted(EDITOR_DIR.glob("*.py")):
